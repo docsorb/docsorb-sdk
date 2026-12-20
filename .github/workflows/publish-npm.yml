@@ -23,6 +23,9 @@ permissions:
   contents: read
   id-token: write # npm trusted publishing + provenance
 
+env:
+  HAS_NPM_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
+
 concurrency:
   group: publish-npm
   cancel-in-progress: false
@@ -43,7 +46,7 @@ jobs:
           registry-url: https://registry.npmjs.org
 
       # Trusted publishing needs npm 11.5.1 or newer.
-      - run: npm install -g npm@^11.5.1
+      - run: npm install -g npm@^11.5.1 && npm --version
 
       - run: pnpm install --frozen-lockfile
 
@@ -80,8 +83,18 @@ jobs:
         working-directory: packages/js
         run: npm publish --dry-run --access public
 
-      - name: Publish
-        if: steps.exists.outputs.already == 'false' && (github.event_name == 'release' || inputs.dry_run == false)
+      # Trusted publishing (OIDC): no token. setup-node's placeholder
+      # NODE_AUTH_TOKEN is left as is, as in npm's documented setup; npm swaps
+      # in a short-lived token from the trusted publisher. Verbose logging
+      # shows the reason if that exchange is refused.
+      - name: Publish (trusted publishing)
+        if: steps.exists.outputs.already == 'false' && (github.event_name == 'release' || inputs.dry_run == false) && env.HAS_NPM_TOKEN != 'true'
+        working-directory: packages/js
+        run: npm publish --provenance --access public --loglevel verbose
+
+      # Fallback when an NPM_TOKEN repository secret is set.
+      - name: Publish (NPM_TOKEN)
+        if: steps.exists.outputs.already == 'false' && (github.event_name == 'release' || inputs.dry_run == false) && env.HAS_NPM_TOKEN == 'true'
         working-directory: packages/js
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

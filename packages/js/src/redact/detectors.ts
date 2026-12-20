@@ -97,6 +97,8 @@ const PASSWORD =
   /\b(?:password|passwort|kennwort|passwd|pwd|pw|pin)\b\s*(?:[:=]|\bist\b|\bis\b)\s*["']?([^\s"']{4,})/gi;
 const SECRET =
   /\b(?:client[_-]?secret|secret|api[_-]?key|apikey|access[_-]?key|auth[_-]?token|token)\b\s*[:=]\s*["']?([A-Za-z0-9_\-./+=]{12,})/gi;
+/** user:password@ inside a URL or connection string: only the password is masked. */
+const URL_PASSWORD = /\b[a-z][a-z0-9+.-]*:\/\/[^:\s/@]+:([^@\s/]+)@/gi;
 const EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,24}\b/g;
 const IBAN_CANDIDATE = /\b[A-Za-z]{2}\d{2}(?:[ \t]?[A-Za-z0-9]{1,4}){3,8}/g;
 const CARD = /\b\d(?:[ -]?\d){12,18}\b/g;
@@ -243,6 +245,7 @@ const DETECTORS: Detector[] = [
   (text) => regexSpans(text, BEARER, "TOKEN", 4, { group: 1 }),
   (text) => regexSpans(text, PASSWORD, "PASSWORD", 5, { group: 1 }),
   (text) => regexSpans(text, SECRET, "SECRET", 6, { group: 1 }),
+  (text) => regexSpans(text, URL_PASSWORD, "PASSWORD", 5, { group: 1 }),
   (text) => regexSpans(text, EMAIL, "EMAIL", 7),
   ibanSpans,
   (text) => regexSpans(text, CARD, "CREDIT_CARD", 11, { validate: passesLuhn }),

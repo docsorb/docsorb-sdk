@@ -67,6 +67,11 @@ describe("redactLocal: secrets", () => {
     ["Bearer", "Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123", "Bearer [TOKEN_1]"],
     ["password", "Passwort: Sommer2026!", "Passwort: [PASSWORD_1]"],
     ["password is", "my password is hunter22", "my password is [PASSWORD_1]"],
+    [
+      "connection string",
+      "postgres://app:S3cretPass@db.internal:5432/prod",
+      "postgres://app:[PASSWORD_1]@db.internal:5432/prod",
+    ],
     ["secret", 'client_secret="abcDEF123456ghiJKL"', 'client_secret="[SECRET_1]"'],
   ])("%s", (_label, text, expected) => {
     expect(masked(text)).toContain(expected);

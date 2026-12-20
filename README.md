@@ -170,7 +170,7 @@ pytest
 
 ## License
 
-This project is licensed under the MIT License.
+This project is licensed under the MIT License. Copyright (c) 2026 DocsOrb UG. See [LICENSE](./LICENSE).
 
 ## Support
 

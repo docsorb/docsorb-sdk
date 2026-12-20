@@ -1,0 +1,88 @@
+name: Publish @docsorb/sdk to npm
+
+# Publishes packages/js when a GitHub release is published with a tag like
+# v0.2.0 (or js-v0.2.0). The tag must match packages/js/package.json.
+#
+# Auth: npm trusted publishing (OIDC). On npmjs.com, open @docsorb/sdk >
+# Settings > Trusted publisher, choose GitHub Actions and enter
+# organization "docsorb", repository "docsorb-sdk", workflow
+# "publish-npm.yml". No token is needed then. If an NPM_TOKEN repository
+# secret is set instead, it is used as a fallback.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Pack and check only, don't publish"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write # npm trusted publishing + provenance
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5.1 or newer.
+      - run: npm install -g npm@^11.5.1
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check the tag matches the package version
+        if: github.event_name == 'release'
+        run: |
+          version="$(node -p "require('./packages/js/package.json').version")"
+          tag="${GITHUB_REF_NAME#js-}"
+          tag="${tag#v}"
+          if [ "$tag" != "$version" ]; then
+            echo "::error::Release tag $GITHUB_REF_NAME does not match packages/js version $version"
+            exit 1
+          fi
+
+      - name: Typecheck, test and build
+        run: |
+          pnpm --filter @docsorb/sdk exec tsc -p tsconfig.json --noEmit
+          pnpm test
+          pnpm build
+
+      - name: Skip if this version is already on npm
+        id: exists
+        working-directory: packages/js
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if npm view "@docsorb/sdk@$version" version >/dev/null 2>&1; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::@docsorb/sdk@$version is already published; nothing to do."
+          else
+            echo "already=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pack (dry run)
+        working-directory: packages/js
+        run: npm publish --dry-run --access public
+
+      - name: Publish
+        if: steps.exists.outputs.already == 'false' && (github.event_name == 'release' || inputs.dry_run == false)
+        working-directory: packages/js
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public

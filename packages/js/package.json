@@ -1,7 +1,7 @@
 {
   "name": "@docsorb/sdk",
-  "version": "0.1.1",
-  "description": "DocsOrb SDK — createClient, then guardrails.evaluate / sanitise / anonymise.",
+  "version": "0.2.0",
+  "description": "DocsOrb SDK — createClient, then guardrails.evaluate / sanitise / anonymise, plus offline redaction (@docsorb/sdk/redact).",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./redact": {
+      "types": "./dist/redact/index.d.ts",
+      "import": "./dist/redact/index.js"
     }
   },
   "files": [
